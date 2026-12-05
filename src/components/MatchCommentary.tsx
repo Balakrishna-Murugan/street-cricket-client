@@ -56,8 +56,8 @@ const MatchCommentary: React.FC<MatchCommentaryProps> = ({ match, onRefresh }) =
       <Paper sx={{ 
         p: isMobile ? 1 : 3, 
         borderRadius: 2, 
-        background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-        boxShadow: '0 8px 32px rgba(2, 14, 67, 0.3)',
+        background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
+        boxShadow: '0 8px 32px rgba(16, 60, 45, 0.22)',
         mx: isMobile ? 1 : 0,
         mb: isMobile ? 1 : 0
       }}>
@@ -90,8 +90,8 @@ const MatchCommentary: React.FC<MatchCommentaryProps> = ({ match, onRefresh }) =
       <Paper sx={{ 
         p: isMobile ? 1 : 3, 
         borderRadius: 2, 
-        background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-        boxShadow: '0 8px 32px rgba(2, 14, 67, 0.3)',
+        background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
+        boxShadow: '0 8px 32px rgba(16, 60, 45, 0.22)',
         mx: isMobile ? 1 : 0,
         mb: isMobile ? 1 : 0
       }}>
@@ -126,8 +126,8 @@ const MatchCommentary: React.FC<MatchCommentaryProps> = ({ match, onRefresh }) =
       <Paper sx={{ 
         p: isMobile ? 1 : 3, 
         borderRadius: 2, 
-        background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-        boxShadow: '0 8px 32px rgba(2, 14, 67, 0.3)',
+        background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
+        boxShadow: '0 8px 32px rgba(16, 60, 45, 0.22)',
         mx: isMobile ? 1 : 0,
         mb: isMobile ? 1 : 0
       }}>
@@ -195,9 +195,9 @@ const MatchCommentary: React.FC<MatchCommentaryProps> = ({ match, onRefresh }) =
   return (
     <Paper sx={{ 
       p: isMobile ? 2 : 3, // 16px for mobile, 24px for desktop
-      borderRadius: isMobile ? 0 : 2, // No border radius for mobile, rounded for desktop
-      background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-      boxShadow: '0 8px 32px rgba(2, 14, 67, 0.3)',
+      borderRadius: 3,
+      background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
+      boxShadow: '0 8px 32px rgba(16, 60, 45, 0.22)',
       mx: 0,
       mb: 0
     }}>
@@ -313,7 +313,7 @@ const MatchCommentary: React.FC<MatchCommentaryProps> = ({ match, onRefresh }) =
               fontWeight: 'bold',
               fontSize: isMobile ? '0.75rem' : '0.875rem',
               backgroundColor: 'white',
-              color: '#020e43',
+              color: 'primary.dark',
               boxShadow: '0 2px 8px rgba(255,255,255,0.3)'
             }}
           />

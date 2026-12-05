@@ -16,9 +16,9 @@ interface Props {
 const InningsTransition: React.FC<Props> = ({ title, message, matchId, primaryLabel, onPrimary, onClose, isMobile, children }) => {
   return (
     <Box sx={{ maxWidth: 'lg', py: isMobile ? 1 : 3, px: isMobile ? 1 : 3, mx: 'auto' }}>
-      <Box sx={{ minHeight: '100vh', background: 'linear-gradient(135deg, #f5f7fa 0%, #c3e6cb 100%)', p: isMobile ? 1 : 3 }}>
-        <Paper elevation={6} sx={{ p: 4, borderRadius: 3, textAlign: 'center' }}>
-          <Typography variant="h3" sx={{ mb: 3, color: '#2c3e50', fontWeight: 'bold' }}>{title}</Typography>
+      <Box sx={{ p: isMobile ? 0 : 2 }}>
+        <Paper elevation={0} sx={{ p: { xs: 2.5, sm: 4 }, border: '1px solid', borderColor: 'divider', borderRadius: 4, textAlign: 'center' }}>
+          <Typography variant="h3" sx={{ mb: 3, color: 'text.primary', fontWeight: 800 }}>{title}</Typography>
 
           {message && (
             <Box sx={{ mb: 3 }}>

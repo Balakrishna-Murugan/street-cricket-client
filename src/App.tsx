@@ -16,12 +16,18 @@ import AuthGuard from './components/AuthGuard';
 
 const theme = createTheme({
   palette: {
+    mode: 'light',
+    background: { default: '#f3f6f4', paper: '#ffffff' },
     primary: {
-      main: '#1976d2',
+      main: '#176b4d',
+      dark: '#10543b',
+      light: '#e7f3ed',
     },
     secondary: {
-      main: '#dc004e',
+      main: '#e9a23b',
     },
+    text: { primary: '#172b24', secondary: '#64736c' },
+    divider: '#e3eae5',
   },
   breakpoints: {
     values: {
@@ -33,10 +39,27 @@ const theme = createTheme({
     },
   },
   components: {
+    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          border: '1px solid #e5ebe7',
+          borderRadius: 18,
+          boxShadow: '0 8px 28px rgba(24, 48, 37, 0.05)',
+          transition: 'transform .18s ease, box-shadow .18s ease',
+          '@media (hover: hover)': {
+            '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 12px 30px rgba(24, 48, 37, 0.09)' },
+          },
+        },
+      },
+    },
     MuiButton: {
       styleOverrides: {
         root: {
           minHeight: '44px', // Minimum touch target size
+          borderRadius: 12,
+          textTransform: 'none',
+          fontWeight: 700,
           '@media (max-width:600px)': {
             minHeight: '48px', // Larger touch targets on mobile
             fontSize: '1rem',
@@ -64,8 +87,58 @@ const theme = createTheme({
             fontSize: '0.75rem',
           },
         },
+        head: {
+          fontWeight: 800,
+          whiteSpace: 'nowrap',
+        },
       },
     },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          borderRadius: 20,
+          margin: 16,
+          '@media (max-width:600px)': {
+            width: 'calc(100% - 24px)',
+            maxHeight: 'calc(100% - 24px)',
+            margin: 12,
+            borderRadius: 16,
+            '& .MuiDialogTitle-root': { padding: '16px 20px' },
+            '& .MuiDialogContent-root': { padding: '16px !important' },
+            '& .MuiDialogActions-root': {
+              padding: '8px 16px calc(16px + env(safe-area-inset-bottom)) !important',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'stretch',
+              gap: 8,
+              '& > :not(style) ~ :not(style)': { margin: '0 !important' },
+              '& .MuiButton-root': { width: '100%', minHeight: 48 },
+            },
+          },
+          '&.MuiDialog-paperFullScreen': {
+            width: '100%',
+            maxHeight: 'none',
+            margin: 0,
+            borderRadius: 0,
+          },
+        },
+      },
+    },
+    MuiDialogActions: {
+      styleOverrides: {
+        root: {
+          gap: 8,
+          '& .MuiButton-root': {
+            minHeight: 44,
+            borderRadius: 10,
+            fontWeight: 700,
+            textTransform: 'none',
+            fontSize: '0.95rem',
+          },
+        },
+      },
+    },
+    MuiAccordion: { styleOverrides: { root: { border: '1px solid #e3eae5', boxShadow: '0 6px 20px rgba(24, 48, 37, 0.045)' } } },
     MuiChip: {
       styleOverrides: {
         root: {
@@ -76,6 +149,8 @@ const theme = createTheme({
         },
       },
     },
+    MuiTextField: { defaultProps: { variant: 'outlined', size: 'medium' } },
+    MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 12 } } },
   },
   typography: {
     h3: {
@@ -112,14 +187,17 @@ function App() {
             path="*"
             element={
               <AuthGuard>
-                <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: 'background.default' }}>
                   <Header />
                   <Toolbar /> {/* Spacer for fixed header */}
                   <Box sx={{ 
-                    p: { xs: 0, sm: 1.5, md: 2 }, // Remove padding on mobile
+                    p: { xs: 0.5, sm: 2, md: 3 },
+                    pb: { xs: 11, md: 3 },
                     flexGrow: 1,
-                    maxWidth: '100vw',
-                    overflow: 'hidden'
+                    width: '100%',
+                    maxWidth: 1440,
+                    mx: 'auto',
+                    boxSizing: 'border-box'
                   }}>
                     <Routes>
                       <Route path="/" element={<HomePage />} />

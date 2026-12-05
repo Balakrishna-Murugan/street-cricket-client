@@ -15,11 +15,14 @@ import {
   Stack,
   useTheme,
   useMediaQuery,
+  Tooltip,
   Accordion,
   AccordionSummary,
   AccordionDetails,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import { useParams } from 'react-router-dom';
 import { Match, Team, Player, BattingStats, BowlingStats } from '../types';
 import { matchService, teamService, playerService } from '../services/api.service';
@@ -126,7 +129,7 @@ const MatchSummary: React.FC = () => {
           <AccordionSummary
             expandIcon={<ExpandMoreIcon sx={{ color: 'white' }} />}
             sx={{
-              background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+              background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
               color: 'white',
               minHeight: '64px',
               '& .MuiAccordionSummary-content': {
@@ -134,7 +137,7 @@ const MatchSummary: React.FC = () => {
                 gap: 2
               },
               '&:hover': {
-                background: 'linear-gradient(135deg, #020e43 0%, #764ba2 120%)',
+                background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 120%)',
               }
             }}
           >
@@ -174,7 +177,7 @@ const MatchSummary: React.FC = () => {
               sx={{ 
                 borderRadius: 0,
                 overflow: 'hidden',
-                background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+                background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
               }}
             >
               {/* Score Summary */}
@@ -252,13 +255,14 @@ const MatchSummary: React.FC = () => {
                     overflowX: 'auto'
                   }}
                 >
-                  <Table size="small">
+                  <Table size="small" sx={{ minWidth: isMobile ? 460 : '100%' }}>
                     <TableHead>
                       <TableRow sx={{ 
-                        background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+                        background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
                         '& .MuiTableCell-head': {
                           color: '#fff',
                           fontWeight: 'bold',
+                          backgroundColor: 'primary.main',
                           fontSize: isMobile ? '0.75rem' : '0.875rem'
                         }
                       }}>
@@ -336,11 +340,18 @@ const MatchSummary: React.FC = () => {
                           >
                             <TableCell sx={{ fontSize: isMobile ? '0.75rem' : '0.875rem' }}>
                               <Box>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
                                   <strong>{playerName}</strong>
                                   {stat.isOnStrike && ' *'}
+                                  {isMobile && (
+                                    <Tooltip title={getDismissalText()}>
+                                      <Box component="span" role="img" tabIndex={0} aria-label={stat.isOut ? 'Out' : 'Not out'} sx={{ display: 'inline-flex', alignItems: 'center', color: stat.isOut ? 'error.main' : 'success.main', lineHeight: 0 }}>
+                                        {stat.isOut ? <HighlightOffIcon sx={{ fontSize: 17 }} /> : <CheckCircleOutlineIcon sx={{ fontSize: 17 }} />}
+                                      </Box>
+                                    </Tooltip>
+                                  )}
                                 </Box>
-                                <Typography 
+                                {!isMobile && <Typography
                                   variant="caption" 
                                   color={stat.isOut ? "error" : "success"} 
                                   sx={{ 
@@ -350,7 +361,7 @@ const MatchSummary: React.FC = () => {
                                   }}
                                 >
                                   {getDismissalText()}
-                                </Typography>
+                                </Typography>}
                               </Box>
                             </TableCell>
                             <TableCell align="right" sx={{ fontWeight: 'bold', fontSize: isMobile ? '0.75rem' : '0.875rem' }}>
@@ -467,13 +478,14 @@ const MatchSummary: React.FC = () => {
                     overflowX: 'auto'
                   }}
                 >
-                  <Table size="small">
+                  <Table size="small" sx={{ minWidth: isMobile ? 460 : '100%' }}>
                     <TableHead>
                       <TableRow sx={{
-                        background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+                        background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
                         '& .MuiTableCell-head': {
                           color: '#fff',
                           fontWeight: 'bold',
+                          backgroundColor: 'primary.main',
                           fontSize: isMobile ? '0.75rem' : '0.875rem'
                         }
                       }}>
@@ -613,7 +625,7 @@ const MatchSummary: React.FC = () => {
                         <Table size="small">
                           <TableHead>
                             <TableRow sx={{ 
-                              background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+                              background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
                               '& .MuiTableCell-head': {
                                 color: '#fff',
                                 fontWeight: 'bold',
@@ -827,7 +839,7 @@ const MatchSummary: React.FC = () => {
             <AccordionSummary
               expandIcon={<ExpandMoreIcon sx={{ color: 'white' }} />}
               sx={{
-                background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+                background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
                 color: 'white',
                 minHeight: '64px',
                 '& .MuiAccordionSummary-content': {
@@ -835,7 +847,7 @@ const MatchSummary: React.FC = () => {
                   gap: 2
                 },
                 '&:hover': {
-                  background: 'linear-gradient(135deg, #020e43 0%, #764ba2 120%)',
+                  background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 120%)',
                 }
               }}
             >
@@ -858,7 +870,7 @@ const MatchSummary: React.FC = () => {
                 sx={{ 
                   borderRadius: 0,
                   overflow: 'hidden',
-                  background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+                  background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
                 }}
               >
                 <Box sx={{ 
@@ -1101,23 +1113,23 @@ const MatchSummary: React.FC = () => {
       maxWidth="lg" 
       sx={{
         minHeight: 'calc(100vh - 120px)', // Adjusted for header height
-        background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
-        padding: { xs: 1, sm: 2 }, // 8px padding on mobile (xs: 1 = 8px)
+        backgroundColor: 'background.default',
+        padding: { xs: 0, sm: 2 },
         margin: { xs: 0, sm: 'auto' }, // Remove auto margins on mobile
-        px: isMobile ? 1 : 3 // 8px padding on mobile, 24px on desktop
+        px: isMobile ? 0 : 3
       }}
     >
 
       <Paper
-        elevation={8}
+        elevation={0}
         sx={{
           maxWidth: '1200px',
           margin: { xs: 0, sm: '0 auto' }, // Full width on mobile
           padding: { xs: 1, sm: 4 }, // Minimal padding on mobile
-          borderRadius: { xs: 0, sm: 3 }, // No border radius on mobile for full width
+          borderRadius: { xs: 3, sm: 4 },
           background: '#ffffff',
-          border: '1px solid rgba(0,0,0,0.1)',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.1)'
+          border: '1px solid rgba(23, 107, 77, 0.12)',
+          boxShadow: { xs: '0 2px 12px rgba(16, 60, 45, 0.08)', sm: '0 8px 28px rgba(16, 60, 45, 0.10)' }
         }}
       >
         <Box sx={{ mb: 3 }}>
@@ -1164,8 +1176,8 @@ const MatchSummary: React.FC = () => {
               <Paper 
                 elevation={3} 
                 sx={{ 
-                  p: 3, 
-                  background: 'linear-gradient(45deg, #4CAF50 30%, #8BC34A 90%)', 
+                  p: { xs: 2, sm: 3 },
+                  background: 'linear-gradient(135deg, #176b4d 0%, #2c8a61 100%)',
                   color: 'white',
                   borderRadius: '12px',
                   textAlign: 'center',

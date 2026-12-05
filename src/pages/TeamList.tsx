@@ -78,6 +78,7 @@ const TeamList: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const [newTeam, setNewTeam] = useState<TeamFormData>(defaultTeam);
+  const teamFormIsValid = Boolean(newTeam.name?.trim());
   // error state previously mirrored to toast; explicit toast calls are used where needed.
   
   // Delete confirmation dialog state
@@ -423,14 +424,20 @@ const TeamList: React.FC = () => {
   };
 
   return (
-  <Container maxWidth="lg" sx={{ py: isMobile ? 2 : 3, px: { xs: 1, sm: 3 } }}>
+  <Container maxWidth="lg" sx={{ py: isMobile ? 1.5 : 3, px: { xs: 0.5, sm: 3 } }}>
+      {isMobile && (
+        <Box sx={{ mb: 2.5, px: 0.5 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-.03em' }}>Teams</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Build and manage your squads.</Typography>
+        </Box>
+      )}
       {/* Header with Navy Gradient Theme */}
       {!isMobile && (
         <Paper 
           elevation={3}
           sx={{ 
             p: 3,
-            background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
             borderRadius: 3,
             color: 'white',
             mb: 3
@@ -458,6 +465,7 @@ const TeamList: React.FC = () => {
                     onClick={handleAddClick}
                     disabled={loading}
                     startIcon={<AddIcon />}
+                    sx={{ bgcolor: 'secondary.main', color: '#203329', '&:hover': { bgcolor: '#f2b85f' }, minHeight: 44 }}
                   >
                     Add Team
                   </Button>
@@ -469,6 +477,7 @@ const TeamList: React.FC = () => {
                 onClick={handleAddClick}
                 disabled={loading}
                 startIcon={<AddIcon />}
+                sx={{ bgcolor: 'secondary.main', color: '#203329', '&:hover': { bgcolor: '#f2b85f' }, minHeight: 44 }}
               >
                 Add Team
               </Button>
@@ -485,18 +494,19 @@ const TeamList: React.FC = () => {
       {/* Floating Action Button for Mobile */}
       {isMobile && (
         <Fab 
+          variant="extended"
           aria-label="add team"
           onClick={handleAddClick}
           disabled={loading}
           sx={{
             position: 'fixed',
-            bottom: 24,
+            bottom: 84,
             right: 24,
             zIndex: 1000,
-            background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
             color: 'white',
             '&:hover': {
-              background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
+              background: 'linear-gradient(135deg, #176b4d 0%, #103c2d 100%)',
               transform: 'scale(1.1)',
             },
             '&.Mui-disabled': {
@@ -506,7 +516,8 @@ const TeamList: React.FC = () => {
             transition: 'all 0.3s ease',
           }}
         >
-          <AddIcon />
+          <AddIcon sx={{ mr: 1 }} />
+          Add team
         </Fab>
       )}
 
@@ -522,7 +533,7 @@ const TeamList: React.FC = () => {
         // Mobile Card Layout
         <Stack spacing={2}>
           {teams.map((team) => (
-            <Card key={team._id}>
+            <Card key={team._id} elevation={3} sx={{ '&.MuiCard-root': { borderRadius: '8px' } }}>
               <CardContent>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
                   <Typography variant="h6" component="h2">
@@ -640,7 +651,7 @@ const TeamList: React.FC = () => {
         }}
       >
         <DialogTitle sx={{ 
-          background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+          background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
           color: 'white',
           fontWeight: 'bold',
           borderRadius: '16px 16px 0 0'
@@ -796,10 +807,8 @@ const TeamList: React.FC = () => {
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
               '&:hover': {
-                borderColor: theme.palette.primary.main,
-                backgroundColor: 'rgba(2, 14, 67, 0.04)',
-                transform: 'translateY(-1px)',
-                boxShadow: '0 4px 8px rgba(2, 14, 67, 0.2)',
+                borderColor: 'primary.dark',
+                backgroundColor: 'action.hover',
               },
               transition: 'all 0.3s ease',
             }}
@@ -811,20 +820,22 @@ const TeamList: React.FC = () => {
           {!editingTeam && (
             <Button
               onClick={() => handleSubmit(true)}
-              variant="contained"
-              disabled={loading || !newTeam.name}
+              variant="outlined"
+              disabled={loading || !teamFormIsValid}
               size={isMobile ? "small" : "medium"}
               sx={{
-                mr: 1,
+                mr: { xs: 0, sm: 1 },
                 py: 1.5,
                 borderRadius: 2,
                 textTransform: 'none',
-                fontSize: '1.1rem',
+                fontSize: { xs: '1rem', sm: '1.1rem' },
                 fontWeight: 600,
-                background: 'linear-gradient(135deg, #0b6b4f 0%, #2fb58b 100%)',
-                boxShadow: '0 4px 8px rgba(0,0,0,0.12)',
-                color: 'white !important',
-                '&:hover': { opacity: 0.95 },
+                backgroundColor: 'transparent',
+                color: 'primary.dark',
+                border: '1px solid #176b4d',
+                boxShadow: 'none',
+                '&:hover': { backgroundColor: '#e7f3ed', borderColor: 'primary.dark' },
+                '&.Mui-disabled': { backgroundColor: '#f1f4f2', color: '#526159', borderColor: '#c9d3cd', opacity: 1 },
                 transition: 'all 0.2s ease'
               }}
             >
@@ -835,30 +846,27 @@ const TeamList: React.FC = () => {
           <Button 
             onClick={() => handleSubmit(false)} 
             variant="contained" 
-            disabled={loading || !newTeam.name}
+            disabled={loading || !teamFormIsValid}
             size={isMobile ? "small" : "medium"}
             sx={{
               py: 1.5,
               borderRadius: 2,
               textTransform: 'none',
-              fontSize: '1.1rem',
+              fontSize: { xs: '1rem', sm: '1.1rem' },
               fontWeight: 600,
-              background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-              boxShadow: '0 4px 12px rgba(2, 14, 67, 0.4)',
-              color: 'white !important', // Ensure text is white
+              backgroundColor: 'primary.main',
+              boxShadow: '0 4px 12px rgba(16, 60, 45, 0.22)',
+              color: '#fff',
               '&:hover': {
-                background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
-                boxShadow: '0 6px 16px rgba(118, 75, 162, 0.6)',
+                backgroundColor: 'primary.dark',
+                boxShadow: '0 6px 16px rgba(16, 60, 45, 0.28)',
                 transform: 'translateY(-2px)',
               },
-              '&:disabled': {
-                background: 'rgba(0, 0, 0, 0.12)',
-                color: 'rgba(0, 0, 0, 0.26) !important',
-              },
+              '&.Mui-disabled': { backgroundColor: '#e2e8e4', color: '#526159', opacity: 1, boxShadow: 'none' },
               transition: 'all 0.3s ease',
             }}
           >
-            {loading ? <CircularProgress size={24} color="inherit" /> : editingTeam ? 'Save' : 'Create'}
+            {loading ? <CircularProgress size={24} color="inherit" /> : editingTeam ? 'Save changes' : 'Create team'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -905,6 +913,7 @@ const TeamList: React.FC = () => {
         }}>
           <Button 
             onClick={handleDeleteCancel} 
+            variant="outlined"
             color="primary"
             size={isMobile ? "small" : "medium"}
             sx={{ minWidth: isMobile ? '70px' : 'auto' }}
@@ -955,7 +964,7 @@ const TeamList: React.FC = () => {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleConflictDialogClose} variant="contained">OK</Button>
+          <Button onClick={handleConflictDialogClose} variant="outlined">Close</Button>
         </DialogActions>
       </Dialog>
     </Container>

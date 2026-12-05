@@ -173,7 +173,7 @@ const BallCommentary: React.FC<BallCommentaryProps> = ({
         border: '1px solid rgba(255,255,255,0.3)'
       }}>
         <Typography variant="caption" sx={{ 
-          color: '#020e43', 
+          color: 'primary.dark',
           fontWeight: 'bold', 
           mb: 1.5, 
           display: 'block',

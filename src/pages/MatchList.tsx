@@ -91,6 +91,14 @@ const MatchList: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [newMatch, setNewMatch] = useState<Omit<Match, '_id'>>(defaultMatch);
+  const selectedTeam1 = teams.find(team => team._id === newMatch.team1);
+  const selectedTeam2 = teams.find(team => team._id === newMatch.team2);
+  const canCreateMatch = Boolean(
+    newMatch.team1 && newMatch.team2 && newMatch.team1 !== newMatch.team2 &&
+    Number(newMatch.overs) > 0 &&
+    (selectedTeam1?.members?.length || 0) >= 2 &&
+    (selectedTeam2?.members?.length || 0) >= 2
+  );
   const [editMatch, setEditMatch] = useState<Match | null>(null);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -416,13 +424,19 @@ const MatchList: React.FC = () => {
   };
 
   return (
-  <Box maxWidth="lg" sx={{ py: isMobile ? 1 : 3, px: isMobile ? 1 : 3, mx: 'auto' }}>
+  <Box maxWidth="lg" sx={{ py: isMobile ? 0.5 : 3, px: isMobile ? 0.5 : 3, mx: 'auto' }}>
+      {isMobile && (
+        <Box sx={{ mb: 2.5, px: 0.5 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-.03em' }}>{(isAdmin || isSuperAdmin) ? 'Matches' : 'View Matches'}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Fixtures, live games, and scorecards.</Typography>
+        </Box>
+      )}
       {!isMobile && (
         <Paper 
           elevation={3}
           sx={{ 
             p: 3,
-            background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
             borderRadius: 3,
             color: 'white',
             mb: 3
@@ -450,13 +464,9 @@ const MatchList: React.FC = () => {
                   onClick={handleAddClick}
                   startIcon={<AddIcon />}
                   sx={{ 
-                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                    color: 'white',
-                    border: '1px solid rgba(255, 255, 255, 0.3)',
-                    '&:hover': { 
-                      backgroundColor: 'rgba(255, 255, 255, 0.3)',
-                      transform: 'translateY(-1px)'
-                    },
+                    bgcolor: 'secondary.main',
+                    color: '#203329',
+                    '&:hover': { bgcolor: '#f2b85f', transform: 'translateY(-1px)' },
                     transition: 'all 0.2s ease'
                   }}
                 >
@@ -506,29 +516,29 @@ const MatchList: React.FC = () => {
       )}
 
       {/* Floating Action Button for Mobile */}
-      {(isAdmin || isSuperAdmin || isPlayer || (isViewer && matches.length === 0)) && isMobile && (
+      {(isAdmin || isSuperAdmin || isPlayer || isViewer || isGuest) && isMobile && (
         <Fab 
-          aria-label="add"
+          variant="extended"
+          aria-label={isViewer ? 'Create demo match' : 'Add match'}
           onClick={handleAddClick}
+          disabled={loading}
           sx={{
             position: 'fixed',
-            bottom: 24,
+            bottom: 84,
             right: 24,
             zIndex: 1000,
-            background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
             color: 'white',
             '&:hover': {
-              background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
+              background: 'linear-gradient(135deg, #176b4d 0%, #103c2d 100%)',
               transform: 'scale(1.1)',
             },
             transition: 'all 0.3s ease',
-            '&:disabled': {
-              background: 'rgba(158, 158, 158, 0.5)',
-              color: 'rgba(255, 255, 255, 0.5)',
-            }
+            '&.Mui-disabled': { background: '#e2e8e4', color: '#526159' }
           }}
         >
-          <AddIcon />
+          <AddIcon sx={{ mr: 1 }} />
+          {isViewer ? 'Create demo match' : 'Add match'}
         </Fab>
       )}
 
@@ -540,7 +550,7 @@ const MatchList: React.FC = () => {
           onClick={handleDeleteSelectedOpen}
           sx={{
             position: 'fixed',
-            bottom: 96, // stacked above the add FAB
+            bottom: 154, // stacked above the add FAB and bottom navigation
             right: 24,
             zIndex: 1001,
             background: 'linear-gradient(135deg, #f44336 0%, #d32f2f 100%)',
@@ -561,14 +571,14 @@ const MatchList: React.FC = () => {
         </Box>
       ) : isMobile ? (
         // Mobile Card Layout
-        <TableContainer component={Paper} sx={{ boxShadow: 'none' }}>
-          <Stack spacing={2}>
+        <Stack spacing={2}>
             {matches.map((match) => (
               <Card 
                 key={match._id}
                 elevation={3}
                 sx={{ 
                   borderRadius: 2,
+                  '&.MuiCard-root': { borderRadius: '8px' },
                   border: selectedMatches.includes(match._id || '') ? '2px solid #f44336' : '1px solid rgba(0,0,0,0.1)',
                   backgroundColor: selectedMatches.includes(match._id || '') ? 'rgba(244, 67, 54, 0.05)' : 'inherit'
                 }}
@@ -649,8 +659,7 @@ const MatchList: React.FC = () => {
                   </CardActions>
                 </Card>
             ))}
-          </Stack>
-        </TableContainer>
+        </Stack>
       ) : (
         // Desktop Table Layout
         <TableContainer component={Paper}>
@@ -770,7 +779,7 @@ const MatchList: React.FC = () => {
         }}
       >
         <DialogTitle sx={{ 
-          background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+          background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
           color: 'white',
           fontWeight: 'bold',
           borderRadius: '16px 16px 0 0'
@@ -959,6 +968,7 @@ const MatchList: React.FC = () => {
         <DialogActions sx={{ p: 3, pt: 0 }}>
           <Button 
             onClick={handleClose}
+            variant="outlined"
             sx={{
               py: 1.5,
               borderRadius: 2,
@@ -968,33 +978,33 @@ const MatchList: React.FC = () => {
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
               '&:hover': {
-                borderColor: theme.palette.primary.main,
-                backgroundColor: 'rgba(2, 14, 67, 0.04)',
-                transform: 'translateY(-1px)',
-                boxShadow: '0 4px 8px rgba(2, 14, 67, 0.2)',
+                borderColor: 'primary.dark',
+                backgroundColor: 'action.hover',
               },
               transition: 'all 0.3s ease',
             }}
-            variant="outlined"
           >
             Cancel
           </Button>
           <Button 
             onClick={handleSubmit} 
             variant="contained" 
+            disabled={loading || !canCreateMatch}
             sx={{
               py: 1.5,
               borderRadius: 2,
               textTransform: 'none',
               fontSize: '1.1rem',
               fontWeight: 600,
-              background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-              boxShadow: '0 4px 12px rgba(2, 14, 67, 0.4)',
+              backgroundColor: 'primary.main',
+              color: '#fff',
+              boxShadow: '0 4px 12px rgba(16, 60, 45, 0.22)',
               '&:hover': {
-                background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
-                boxShadow: '0 6px 16px rgba(118, 75, 162, 0.6)',
+                backgroundColor: 'primary.dark',
+                boxShadow: '0 6px 16px rgba(16, 60, 45, 0.28)',
                 transform: 'translateY(-2px)',
               },
+              '&.Mui-disabled': { backgroundColor: '#e2e8e4', color: '#526159', boxShadow: 'none' },
               transition: 'all 0.3s ease',
             }}
           >
@@ -1019,7 +1029,7 @@ const MatchList: React.FC = () => {
         }}
       >
         <DialogTitle sx={{ 
-          background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+          background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
           color: 'white',
           fontWeight: 'bold',
           borderRadius: '16px 16px 0 0'
@@ -1266,6 +1276,7 @@ const MatchList: React.FC = () => {
           <Button 
             onClick={handleEditClose} 
             disabled={editLoading}
+            variant="outlined"
             sx={{
               py: 1.5,
               borderRadius: 2,
@@ -1275,14 +1286,11 @@ const MatchList: React.FC = () => {
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
               '&:hover': {
-                borderColor: theme.palette.primary.main,
-                backgroundColor: 'rgba(2, 14, 67, 0.04)',
-                transform: 'translateY(-1px)',
-                boxShadow: '0 4px 8px rgba(2, 14, 67, 0.2)',
+                borderColor: 'primary.dark',
+                backgroundColor: 'action.hover',
               },
               transition: 'all 0.3s ease',
             }}
-            variant="outlined"
           >
             Cancel
           </Button>
@@ -1296,13 +1304,11 @@ const MatchList: React.FC = () => {
               textTransform: 'none',
               fontSize: '1.1rem',
               fontWeight: 600,
-              background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-              boxShadow: '0 4px 12px rgba(2, 14, 67, 0.4)',
-              '&:hover': {
-                background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
-                boxShadow: '0 6px 16px rgba(118, 75, 162, 0.6)',
-                transform: 'translateY(-2px)',
-              },
+              backgroundColor: 'primary.main',
+              color: '#fff',
+              boxShadow: '0 4px 12px rgba(16, 60, 45, 0.22)',
+              '&:hover': { backgroundColor: 'primary.dark', boxShadow: '0 6px 16px rgba(16, 60, 45, 0.28)' },
+              '&.Mui-disabled': { backgroundColor: '#e2e8e4', color: '#526159', boxShadow: 'none' },
               transition: 'all 0.3s ease',
             }}
           >
@@ -1395,6 +1401,7 @@ const MatchList: React.FC = () => {
         }}>
           <Button 
             onClick={handleDeleteDialogClose} 
+            variant="outlined"
             color="primary"
             size={isMobile ? "small" : "medium"}
             sx={{ minWidth: isMobile ? '70px' : 'auto' }}

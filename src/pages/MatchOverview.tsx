@@ -171,14 +171,17 @@ const MatchOverview: React.FC = () => {
   const isEmailValid = !!emailToSend && /^\S+@\S+\.\S+$/.test(emailToSend);
 
   return (
-  <Box maxWidth="lg" sx={{ py: isMobile ? 1 : 3, px: isMobile ? 1 : 3, mx: 'auto' }}>
+  <Box maxWidth="lg" sx={{ py: isMobile ? 0.5 : 3, px: isMobile ? 0.5 : 3, mx: 'auto' }}>
       <Paper 
-        elevation={3} 
+        elevation={0}
         sx={{ 
-          p: isMobile ? 1 : 3, 
+          p: isMobile ? 2 : 3,
           mb: 3,
-          background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-          color: 'white'
+          background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
+          color: 'white',
+          borderRadius: { xs: 3, sm: 4 },
+          border: '1px solid rgba(23, 107, 77, 0.12)',
+          boxShadow: { xs: '0 2px 12px rgba(16, 60, 45, 0.08)', sm: '0 8px 28px rgba(16, 60, 45, 0.10)' },
         }}
       >
         {/* Match Header */}
@@ -187,7 +190,7 @@ const MatchOverview: React.FC = () => {
             variant={isMobile ? "h5" : "h4"} 
             component="h1" 
             gutterBottom 
-            sx={{ fontWeight: 'bold', color: 'primary.main' }}
+            sx={{ fontWeight: 800, color: 'white', letterSpacing: '-.03em' }}
           >
             {getTeamName(match.team1)} vs {getTeamName(match.team2)}
           </Typography>
@@ -207,7 +210,7 @@ const MatchOverview: React.FC = () => {
             {match.result && (
               <Typography 
                 variant="subtitle1" 
-                sx={{ fontWeight: 'medium', color: 'success.main' }}
+                sx={{ fontWeight: 700, color: '#d6f5df' }}
               >
                 {getMatchResult()}
               </Typography>
@@ -218,8 +221,8 @@ const MatchOverview: React.FC = () => {
         {/* Match Details */}
         <Box sx={{ mb: 4 }}>
           <Stack direction={isMobile ? "column" : "row"} spacing={3}>
-            <Card variant="outlined" sx={{ flex: 1 }}>
-              <CardContent sx={{ textAlign: 'center' }}>
+            <Card variant="outlined" sx={{ flex: 1, borderColor: 'rgba(23, 107, 77, 0.16)' }}>
+              <CardContent sx={{ textAlign: 'center', py: { xs: 1.5, sm: 2 } }}>
                 <CalendarTodayIcon color="primary" sx={{ mb: 1 }} />
                 <Typography variant="subtitle2" color="textSecondary">
                   Date & Time
@@ -230,8 +233,8 @@ const MatchOverview: React.FC = () => {
               </CardContent>
             </Card>
             
-            <Card variant="outlined" sx={{ flex: 1 }}>
-              <CardContent sx={{ textAlign: 'center' }}>
+            <Card variant="outlined" sx={{ flex: 1, borderColor: 'rgba(23, 107, 77, 0.16)' }}>
+              <CardContent sx={{ textAlign: 'center', py: { xs: 1.5, sm: 2 } }}>
                 <LocationOnIcon color="primary" sx={{ mb: 1 }} />
                 <Typography variant="subtitle2" color="textSecondary">
                   Venue
@@ -242,8 +245,8 @@ const MatchOverview: React.FC = () => {
               </CardContent>
             </Card>
             
-            <Card variant="outlined" sx={{ flex: 1 }}>
-              <CardContent sx={{ textAlign: 'center' }}>
+            <Card variant="outlined" sx={{ flex: 1, borderColor: 'rgba(23, 107, 77, 0.16)' }}>
+              <CardContent sx={{ textAlign: 'center', py: { xs: 1.5, sm: 2 } }}>
                 <SportsIcon color="primary" sx={{ mb: 1 }} />
                 <Typography variant="subtitle2" color="textSecondary">
                   Format
@@ -411,10 +414,11 @@ const MatchOverview: React.FC = () => {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setEmailDialogOpen(false)}>Cancel</Button>
+          <Button variant="outlined" onClick={() => setEmailDialogOpen(false)}>Cancel</Button>
           <Button
             variant="contained"
-            disabled={!isEmailValid}
+            disabled={!isEmailValid || loading}
+            sx={{ '&.Mui-disabled': { backgroundColor: '#e2e8e4', color: '#526159' } }}
             onClick={async () => {
               if (!matchId) return;
               try {

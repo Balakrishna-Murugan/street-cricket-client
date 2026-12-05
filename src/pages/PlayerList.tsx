@@ -36,7 +36,6 @@ import AddIcon from '@mui/icons-material/Add';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import { Player, Team } from '../types';
-import FormField from '../components/FormField';
 import { playerService, teamService } from '../services/api.service';
 
 // Use a looser shape for the create/edit form so number fields can be empty
@@ -63,6 +62,7 @@ const PlayerList: React.FC = () => {
   const [newPlayer, setNewPlayer] = useState<any>(defaultPlayer);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const toast = useToast();
+  const playerFormIsValid = Boolean(newPlayer.name?.trim()) && newPlayer.age !== '' && Number.isFinite(Number(newPlayer.age)) && Number(newPlayer.age) > 0;
   useEffect(() => {
     // Load current user from localStorage
     const userData = localStorage.getItem('user');
@@ -380,14 +380,20 @@ const PlayerList: React.FC = () => {
   };
 
   return (
-  <Container maxWidth="lg" sx={{ py: isMobile ? 2 : 3, px: { xs: 1, sm: 3 } }}>
+  <Container maxWidth="lg" sx={{ py: isMobile ? 1.5 : 3, px: { xs: 0.5, sm: 3 } }}>
+      {isMobile && (
+        <Box sx={{ mb: 2.5, px: 0.5 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-.03em' }}>Players</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Your roster and player details.</Typography>
+        </Box>
+      )}
       {/* Header with Navy Gradient Theme */}
       {!isMobile && (
         <Paper 
           elevation={3}
           sx={{ 
             p: 3,
-            background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
             borderRadius: 3,
             color: 'white',
             mb: 3
@@ -412,6 +418,7 @@ const PlayerList: React.FC = () => {
               onClick={handleAddClick}
               disabled={loading}
               startIcon={<AddIcon />}
+              sx={{ bgcolor: 'secondary.main', color: '#203329', '&:hover': { bgcolor: '#f2b85f' }, minHeight: 44 }}
             >
               Add Player
             </Button>
@@ -423,24 +430,26 @@ const PlayerList: React.FC = () => {
       {/* Floating Action Button for Mobile */}
       {isMobile && (
         <Fab 
+          variant="extended"
           aria-label="add player"
           onClick={handleAddClick}
           disabled={loading}
           sx={{
             position: 'fixed',
-            bottom: 24,
+            bottom: 84,
             right: 24,
             zIndex: 1000,
-            background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
             color: 'white',
             '&:hover': {
-              background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
+              background: 'linear-gradient(135deg, #176b4d 0%, #103c2d 100%)',
               transform: 'scale(1.1)',
             },
             transition: 'all 0.3s ease',
           }}
         >
-          <AddIcon />
+          <AddIcon sx={{ mr: 1 }} />
+          Add player
         </Fab>
       )}
 
@@ -456,7 +465,7 @@ const PlayerList: React.FC = () => {
         // Mobile Card Layout
         <Stack spacing={2}>
           {players.map((player) => (
-            <Card key={player._id}>
+            <Card key={player._id} elevation={3} sx={{ '&.MuiCard-root': { borderRadius: '8px' } }}>
               <CardContent>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
                   <Typography variant="h6" component="h2">
@@ -684,7 +693,7 @@ const PlayerList: React.FC = () => {
         }}
       >
         <DialogTitle sx={{ 
-          background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+          background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
           color: 'white',
           fontWeight: 'bold',
           borderRadius: '16px 16px 0 0'
@@ -692,7 +701,7 @@ const PlayerList: React.FC = () => {
           {editingPlayer ? 'Edit Player' : 'Create New Player'}
         </DialogTitle>
         <DialogContent sx={{ p: 3 }}>
-          <Stack spacing={2} sx={{ mt: 2, minWidth: { xs: 'auto', sm: 400 } }}>
+          <Stack spacing={2} sx={{ mt: 2, width: '100%', minWidth: 0 }}>
             <TextField
               label="Name"
               value={newPlayer.name}
@@ -710,7 +719,7 @@ const PlayerList: React.FC = () => {
                 },
               }}
             />
-            <FormField
+            <TextField
               label="Age"
               type="number"
               value={newPlayer.age}
@@ -725,7 +734,15 @@ const PlayerList: React.FC = () => {
               }}
               required
               error={(newPlayer.age === '' || Number(newPlayer.age) <= 0) && error != null}
+              fullWidth
+              size={isMobile ? 'small' : 'medium'}
               inputProps={{ min: 0 }}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                  '&:hover fieldset': { borderColor: theme.palette.primary.main },
+                },
+              }}
             />
             <Autocomplete
               fullWidth
@@ -887,15 +904,13 @@ const PlayerList: React.FC = () => {
               py: 1.5,
               borderRadius: 2,
               textTransform: 'none',
-              fontSize: '1.1rem',
+              fontSize: { xs: '1rem', sm: '1.1rem' },
               fontWeight: 600,
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
               '&:hover': {
-                borderColor: theme.palette.primary.main,
-                backgroundColor: 'rgba(2, 14, 67, 0.04)',
-                transform: 'translateY(-1px)',
-                boxShadow: '0 4px 8px rgba(2, 14, 67, 0.2)',
+                borderColor: 'primary.dark',
+                backgroundColor: 'action.hover',
               },
               transition: 'all 0.3s ease',
             }}
@@ -908,49 +923,53 @@ const PlayerList: React.FC = () => {
           {!editingPlayer && (
             <Button
               onClick={() => handleSubmit(true)}
-              variant="contained"
-              disabled={loading || !newPlayer.name || Number(newPlayer.age) <= 0}
+              variant="outlined"
+              disabled={loading || !playerFormIsValid}
               size={isMobile ? "small" : "medium"}
               sx={{
-                mr: 1,
+                mr: { xs: 0, sm: 1 },
                 py: 1.5,
                 borderRadius: 2,
                 textTransform: 'none',
-                fontSize: '1.1rem',
+                fontSize: { xs: '1rem', sm: '1.1rem' },
                 fontWeight: 600,
-                background: 'linear-gradient(135deg, #0b6b4f 0%, #2fb58b 100%)',
-                boxShadow: '0 4px 8px rgba(0,0,0,0.12)',
-                color: 'white !important',
-                '&:hover': { opacity: 0.95 },
+                backgroundColor: 'transparent',
+                color: 'primary.dark',
+                border: '1px solid #176b4d',
+                boxShadow: 'none',
+                '&:hover': { backgroundColor: '#e7f3ed', borderColor: 'primary.dark' },
+                '&.Mui-disabled': { backgroundColor: '#f1f4f2', color: '#526159', borderColor: '#c9d3cd', opacity: 1 },
                 transition: 'all 0.2s ease'
               }}
             >
-              {loading ? <CircularProgress size={20} /> : 'Create & Continue'}
+              {loading ? <CircularProgress size={20} color="inherit" /> : 'Create & Continue'}
             </Button>
           )}
 
           <Button 
             onClick={() => handleSubmit(false)} 
             variant="contained" 
-            disabled={loading || !newPlayer.name || Number(newPlayer.age) <= 0}
+            disabled={loading || !playerFormIsValid}
             size={isMobile ? "small" : "medium"}
             sx={{
               py: 1.5,
               borderRadius: 2,
               textTransform: 'none',
-              fontSize: '1.1rem',
+              fontSize: { xs: '1rem', sm: '1.1rem' },
               fontWeight: 600,
-              background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-              boxShadow: '0 4px 12px rgba(2, 14, 67, 0.4)',
+              backgroundColor: 'primary.main',
+              color: '#fff',
+              boxShadow: '0 4px 12px rgba(16, 60, 45, 0.22)',
               '&:hover': {
-                background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
-                boxShadow: '0 6px 16px rgba(118, 75, 162, 0.6)',
+                backgroundColor: 'primary.dark',
+                boxShadow: '0 6px 16px rgba(16, 60, 45, 0.28)',
                 transform: 'translateY(-2px)',
               },
+              '&.Mui-disabled': { backgroundColor: '#e2e8e4', color: '#526159', opacity: 1, boxShadow: 'none' },
               transition: 'all 0.3s ease',
             }}
           >
-            {loading ? <CircularProgress size={24} /> : (editingPlayer ? 'Save' : 'Create')}
+            {loading ? <CircularProgress size={24} color="inherit" /> : (editingPlayer ? 'Save changes' : 'Add player')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -997,6 +1016,7 @@ const PlayerList: React.FC = () => {
         }}>
           <Button 
             onClick={handleDeleteCancel} 
+            variant="outlined"
             color="primary"
             size={isMobile ? "small" : "medium"}
             sx={{ minWidth: isMobile ? '70px' : 'auto' }}
@@ -1047,7 +1067,7 @@ const PlayerList: React.FC = () => {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleConflictDialogClose} variant="contained">OK</Button>
+          <Button onClick={handleConflictDialogClose} variant="outlined">Close</Button>
         </DialogActions>
       </Dialog>
     </Container>

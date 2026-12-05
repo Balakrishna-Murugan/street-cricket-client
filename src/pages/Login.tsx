@@ -233,7 +233,7 @@ const Login: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+        background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
         py: 3,
       }}
     >
@@ -403,10 +403,10 @@ const Login: React.FC = () => {
                 textTransform: 'none',
                 fontSize: '1.1rem',
                 fontWeight: 600,
-                background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+                background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
                 boxShadow: '0 4px 12px rgba(2, 14, 67, 0.4)',
                 '&:hover': {
-                  background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
+                  background: 'linear-gradient(135deg, #176b4d 0%, #103c2d 100%)',
                   boxShadow: '0 6px 16px rgba(118, 75, 162, 0.6)',
                   transform: 'translateY(-2px)',
                 },
@@ -510,7 +510,7 @@ const Login: React.FC = () => {
         }}
       >
         <DialogTitle sx={{ 
-          background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+          background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
           color: 'white',
           fontWeight: 'bold',
           borderRadius: '16px 16px 0 0'
@@ -541,6 +541,7 @@ const Login: React.FC = () => {
         <DialogActions sx={{ p: 3, pt: 0 }}>
           <Button 
             onClick={() => setShowGuestDialog(false)}
+            variant="outlined"
             sx={{
               py: 1.5,
               borderRadius: 2,
@@ -550,34 +551,32 @@ const Login: React.FC = () => {
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
               '&:hover': {
-                borderColor: theme.palette.primary.main,
-                backgroundColor: 'rgba(2, 14, 67, 0.04)',
-                transform: 'translateY(-1px)',
-                boxShadow: '0 4px 8px rgba(2, 14, 67, 0.2)',
+                borderColor: 'primary.dark',
+                backgroundColor: 'action.hover',
               },
               transition: 'all 0.3s ease',
             }}
-            variant="outlined"
           >
             Cancel
           </Button>
           <Button 
             onClick={handleGuestLogin} 
             variant="contained" 
-            disabled={loading}
+            disabled={loading || !guestName.trim()}
             sx={{
               py: 1.5,
               borderRadius: 2,
               textTransform: 'none',
               fontSize: '1.1rem',
               fontWeight: 600,
-              background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-              boxShadow: '0 4px 12px rgba(2, 14, 67, 0.4)',
+              backgroundColor: 'primary.main',
+              color: '#fff',
+              boxShadow: '0 4px 12px rgba(16, 60, 45, 0.22)',
               '&:hover': {
-                background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
-                boxShadow: '0 6px 16px rgba(118, 75, 162, 0.6)',
-                transform: 'translateY(-2px)',
+                backgroundColor: 'primary.dark',
+                boxShadow: '0 6px 16px rgba(16, 60, 45, 0.28)',
               },
+              '&.Mui-disabled': { backgroundColor: '#e2e8e4', color: '#526159', boxShadow: 'none' },
               transition: 'all 0.3s ease',
             }}
           >
@@ -601,7 +600,7 @@ const Login: React.FC = () => {
         }}
       >
         <DialogTitle sx={{ 
-          background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
+          background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
           color: 'white',
           fontWeight: 'bold',
           borderRadius: '16px 16px 0 0'
@@ -734,6 +733,7 @@ const Login: React.FC = () => {
         <DialogActions sx={{ p: 3, pt: 0 }}>
           <Button 
             onClick={() => setShowRegisterDialog(false)}
+            variant="outlined"
             sx={{
               py: 1.5,
               borderRadius: 2,
@@ -743,34 +743,32 @@ const Login: React.FC = () => {
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
               '&:hover': {
-                borderColor: theme.palette.primary.main,
-                backgroundColor: 'rgba(2, 14, 67, 0.04)',
-                transform: 'translateY(-1px)',
-                boxShadow: '0 4px 8px rgba(2, 14, 67, 0.2)',
+                borderColor: 'primary.dark',
+                backgroundColor: 'action.hover',
               },
               transition: 'all 0.3s ease',
             }}
-            variant="outlined"
           >
             Cancel
           </Button>
           <Button 
             onClick={handleRegister} 
             variant="contained" 
-            disabled={loading}
+            disabled={loading || !registerData.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(registerData.email) || !registerData.username.trim() || registerData.password.length < 6 || registerData.password !== registerData.confirmPassword}
             sx={{
               py: 1.5,
               borderRadius: 2,
               textTransform: 'none',
               fontSize: '1.1rem',
               fontWeight: 600,
-              background: 'linear-gradient(135deg, #020e43 0%, #764ba2 100%)',
-              boxShadow: '0 4px 12px rgba(2, 14, 67, 0.4)',
+              backgroundColor: 'primary.main',
+              color: '#fff',
+              boxShadow: '0 4px 12px rgba(16, 60, 45, 0.22)',
               '&:hover': {
-                background: 'linear-gradient(135deg, #764ba2 0%, #020e43 100%)',
-                boxShadow: '0 6px 16px rgba(118, 75, 162, 0.6)',
-                transform: 'translateY(-2px)',
+                backgroundColor: 'primary.dark',
+                boxShadow: '0 6px 16px rgba(16, 60, 45, 0.28)',
               },
+              '&.Mui-disabled': { backgroundColor: '#e2e8e4', color: '#526159', boxShadow: 'none' },
               transition: 'all 0.3s ease',
             }}
           >

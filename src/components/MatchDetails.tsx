@@ -77,7 +77,7 @@ const MatchDetails: React.FC<MatchDetailsProps> = ({
           <Box sx={{ textAlign: 'center', mb: 1 }}>
             <Typography 
               variant="h4" 
-              sx={{ fontWeight: 'bold', color: '#1976d2', mb: 0 }}
+              sx={{ fontWeight: 800, color: 'primary.main', mb: 0 }}
             >
               {totalRuns}/{wickets}
             </Typography>
@@ -160,7 +160,7 @@ const MatchDetails: React.FC<MatchDetailsProps> = ({
             <Box>
               <Typography 
                 variant="h4" 
-                sx={{ fontWeight: 'bold', color: '#1976d2' }}
+                sx={{ fontWeight: 800, color: 'primary.main' }}
               >
                 {totalRuns}/{wickets}
               </Typography>
