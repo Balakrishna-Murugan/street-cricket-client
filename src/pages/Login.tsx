@@ -57,6 +57,9 @@ const Login: React.FC = () => {
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [showRegisterConfirmPassword, setShowRegisterConfirmPassword] = useState(false);
 
   // Validate email format
   const validateEmail = (email: string) => {
@@ -159,24 +162,28 @@ const Login: React.FC = () => {
 
   // Handle user registration
   const handleRegister = async () => {
-    // Validate all fields
-    if (!registerData.name || !registerData.email || !registerData.username || !registerData.password) {
-      setRegisterError('All fields are required');
+    const name = registerData.name.trim();
+    const email = registerData.email.trim().toLowerCase();
+    const username = registerData.username.trim().toLowerCase();
+    const { password, confirmPassword } = registerData;
+
+    if (!name || !email || !username || !password || !confirmPassword) {
+      setRegisterError('Please complete all required fields.');
       return;
     }
-
-    // Validate email format
-    if (!validateEmail(registerData.email)) {
+    if (!validateEmail(email)) return;
+    if (!/^[a-zA-Z0-9._-]{3,24}$/.test(username)) {
+      setUsernameError('Use 3–24 letters, numbers, periods, dashes, or underscores.');
+      setRegisterError('Please check the highlighted fields.');
       return;
     }
-
-    if (registerData.password !== registerData.confirmPassword) {
-      setRegisterError('Passwords do not match');
+    if (password.length < 8) {
+      setRegisterError('Choose a password with at least 8 characters.');
       return;
     }
-
-    if (registerData.password.length < 6) {
-      setRegisterError('Password must be at least 6 characters long');
+    if (password !== confirmPassword) {
+      setPasswordError('Passwords do not match.');
+      setRegisterError('Please check the highlighted fields.');
       return;
     }
 
@@ -184,39 +191,55 @@ const Login: React.FC = () => {
     setRegisterError(null);
 
     try {
-      // Check if email already exists
-      const emailCheckResponse = await authService.checkEmail(registerData.email);
+      const emailCheckResponse = await authService.checkEmail(email);
       if (emailCheckResponse.data.exists) {
-        setRegisterError('An account with this email already exists');
+        const message = 'An account with this email already exists. Sign in or use another email.';
+        setEmailError(message);
+        setRegisterError(message);
         return;
       }
 
       const registerRequest: RegisterRequest = {
-        name: registerData.name,
-        email: registerData.email,
-        username: registerData.username,
-        password: registerData.password,
+        name,
+        email,
+        username,
+        password,
         age: 25,
         role: 'batsman',
         userRole: 'player'
       };
-
       const response = await authService.register(registerRequest);
-      
-      // Store user data in localStorage
+
       localStorage.setItem('isAuthenticated', 'true');
       localStorage.setItem('user', JSON.stringify(response.data.user));
       localStorage.setItem('userRole', response.data.user.userRole || 'player');
       localStorage.setItem('username', response.data.user.username || response.data.user.name);
-      
-      navigate('/');
-    } catch (error: any) {
-      console.error('Registration error:', error);
-      setRegisterError(error.response?.data?.message || 'Registration failed. Please try again.');
-    } finally {
-      setLoading(false);
+
       setShowRegisterDialog(false);
       setRegisterData({ name: '', email: '', username: '', password: '', confirmPassword: '' });
+      setEmailError(null);
+      setUsernameError(null);
+      setPasswordError(null);
+      navigate('/');
+    } catch (error: any) {
+      const status = error.response?.status;
+      const code = error.response?.data?.code;
+      const message = String(error.response?.data?.message || '');
+
+      if (status === 409 && (code === 'EMAIL_EXISTS' || /email/i.test(message))) {
+        const emailMessage = 'An account with this email already exists. Sign in or use another email.';
+        setEmailError(emailMessage);
+        setRegisterError(emailMessage);
+      } else if (status === 409 && (code === 'USERNAME_EXISTS' || /username/i.test(message))) {
+        const usernameMessage = 'That username is already taken. Please choose another.';
+        setUsernameError(usernameMessage);
+        setRegisterError(usernameMessage);
+      } else {
+        setRegisterError(message || 'Registration failed. Please try again.');
+      }
+    } finally {
+      // Keep entered values and the dialog open after validation or server errors.
+      setLoading(false);
     }
   };
 
@@ -587,13 +610,14 @@ const Login: React.FC = () => {
 
       {/* Registration Dialog for Google Login */}
       <Dialog 
-        open={showRegisterDialog} 
-        onClose={() => setShowRegisterDialog(false)} 
-        maxWidth="sm" 
+        open={showRegisterDialog}
+        onClose={() => { if (!loading) setShowRegisterDialog(false); }}
+        fullScreen={isMobile}
+        maxWidth="sm"
         fullWidth
         PaperProps={{
           sx: {
-            borderRadius: '16px',
+            borderRadius: { xs: 0, sm: '16px' },
             background: 'white',
             color: 'black',
           }
@@ -603,11 +627,14 @@ const Login: React.FC = () => {
           background: 'linear-gradient(135deg, #103c2d 0%, #176b4d 100%)',
           color: 'white',
           fontWeight: 'bold',
-          borderRadius: '16px 16px 0 0'
+          borderRadius: { xs: 0, sm: '16px 16px 0 0' }
         }}>
-          Complete Your Registration
+          Create your Street Cricket account
+          <Typography component="p" variant="body2" sx={{ mt: 0.75, color: 'rgba(255,255,255,0.82)', fontWeight: 400 }}>
+            Set up your sign-in details to manage your cricket activity.
+          </Typography>
         </DialogTitle>
-        <DialogContent sx={{ p: 3 }}>
+        <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
           {registerError && (
             <Alert severity="error" sx={{ mb: 2, backgroundColor: 'rgba(255, 255, 255, 0.9)', color: '#d32f2f' }}>
               {registerError}
@@ -618,9 +645,14 @@ const Login: React.FC = () => {
             margin="dense"
             label="Full Name"
             fullWidth
+            required
+            autoComplete="name"
             variant="outlined"
             value={registerData.name}
-            onChange={(e) => setRegisterData(prev => ({ ...prev, name: e.target.value }))}
+            onChange={(e) => {
+              setRegisterData(prev => ({ ...prev, name: e.target.value }));
+              setRegisterError(null);
+            }}
             sx={{
               mb: 1,
               '& .MuiOutlinedInput-root': {
@@ -634,16 +666,20 @@ const Login: React.FC = () => {
           
           <TextField
             margin="dense"
-            label="Email"
+            label="Email address"
+            type="email"
             fullWidth
+            required
+            autoComplete="email"
             variant="outlined"
             value={registerData.email}
             onChange={(e) => {
               setRegisterData(prev => ({ ...prev, email: e.target.value }));
               validateEmail(e.target.value);
+              setRegisterError(null);
             }}
             error={!!emailError}
-            helperText={emailError}
+            helperText={emailError || 'Used for account access and recovery.'}
             sx={{
               mb: 1,
               '& .MuiOutlinedInput-root': {
@@ -653,11 +689,11 @@ const Login: React.FC = () => {
                 },
               },
               '& .MuiFormHelperText-root': {
-                color: '#f44336',
-                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                color: emailError ? theme.palette.error.main : theme.palette.text.secondary,
+                backgroundColor: 'transparent',
                 margin: 0,
-                padding: '4px 8px',
-                borderRadius: '4px',
+                padding: '4px 0',
+                borderRadius: 0,
               }
             }}
           />
@@ -666,9 +702,20 @@ const Login: React.FC = () => {
             margin="dense"
             label="Username"
             fullWidth
+            required
+            autoComplete="username"
             variant="outlined"
             value={registerData.username}
-            onChange={(e) => setRegisterData(prev => ({ ...prev, username: e.target.value }))}
+            onChange={(e) => {
+              const value = e.target.value;
+              setRegisterData(prev => ({ ...prev, username: value }));
+              setRegisterError(null);
+              setUsernameError(value && !/^[a-zA-Z0-9._-]{3,24}$/.test(value.trim())
+                ? 'Use 3–24 letters, numbers, periods, dashes, or underscores.'
+                : null);
+            }}
+            error={!!usernameError}
+            helperText={usernameError || '3–24 characters; letters, numbers, . _ and - are allowed.'}
             sx={{
               mb: 1,
               '& .MuiOutlinedInput-root': {
@@ -683,11 +730,34 @@ const Login: React.FC = () => {
           <TextField
             margin="dense"
             label="Password"
-            type="password"
+            type={showRegisterPassword ? 'text' : 'password'}
             fullWidth
+            required
+            autoComplete="new-password"
             variant="outlined"
             value={registerData.password}
-            onChange={(e) => setRegisterData(prev => ({ ...prev, password: e.target.value }))}
+            onChange={(e) => {
+              const value = e.target.value;
+              setRegisterData(prev => ({ ...prev, password: value }));
+              setRegisterError(null);
+              setPasswordError(registerData.confirmPassword && value !== registerData.confirmPassword
+                ? 'Passwords do not match.'
+                : null);
+            }}
+            helperText="Use at least 8 characters."
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label={showRegisterPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowRegisterPassword(value => !value)}
+                    edge="end"
+                  >
+                    {showRegisterPassword ? <VisibilityOff /> : <Visibility />}
+                  </IconButton>
+                </InputAdornment>
+              )
+            }}
             sx={{
               mb: 1,
               '& .MuiOutlinedInput-root': {
@@ -701,18 +771,34 @@ const Login: React.FC = () => {
           
           <TextField
             margin="dense"
-            label="Confirm Password"
-            type="password"
+            label="Confirm password"
+            type={showRegisterConfirmPassword ? 'text' : 'password'}
             fullWidth
+            required
+            autoComplete="new-password"
             variant="outlined"
             value={registerData.confirmPassword}
             onChange={(e) => {
               setRegisterData(prev => ({ ...prev, confirmPassword: e.target.value }));
               validatePasswordConfirmation(e.target.value);
+              setRegisterError(null);
             }}
             error={!!passwordError}
             helperText={passwordError}
             onKeyPress={(e) => e.key === 'Enter' && handleRegister()}
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label={showRegisterConfirmPassword ? 'Hide confirmation password' : 'Show confirmation password'}
+                    onClick={() => setShowRegisterConfirmPassword(value => !value)}
+                    edge="end"
+                  >
+                    {showRegisterConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                  </IconButton>
+                </InputAdornment>
+              )
+            }}
             sx={{
               '& .MuiOutlinedInput-root': {
                 borderRadius: 2,
@@ -754,7 +840,7 @@ const Login: React.FC = () => {
           <Button 
             onClick={handleRegister} 
             variant="contained" 
-            disabled={loading || !registerData.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(registerData.email) || !registerData.username.trim() || registerData.password.length < 6 || registerData.password !== registerData.confirmPassword}
+            disabled={loading}
             sx={{
               py: 1.5,
               borderRadius: 2,

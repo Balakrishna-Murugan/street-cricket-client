@@ -24,6 +24,7 @@ export interface Player {
   password?: string;
   email?: string;
   isGuest?: boolean;
+  isAccountOnly?: boolean;
   userRole?: 'player' | 'admin' | 'superadmin' | 'viewer';
   // Guest limitations
   guestLimitations?: {
