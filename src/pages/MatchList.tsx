@@ -115,7 +115,15 @@ const MatchList: React.FC = () => {
   const isViewer = userRole === 'viewer';
   const isGuest = userRole === 'guest';
   const isPlayer = userRole === 'player';
-  
+  const currentUserMatchCount = currentUserId
+    ? matches.filter((match) => {
+        const createdBy: unknown = match.createdBy;
+        const ownerId = typeof createdBy === 'object' && createdBy !== null && '_id' in createdBy
+          ? (createdBy as { _id: unknown })._id
+          : createdBy;
+        return String(ownerId) === String(currentUserId);
+      }).length
+    : 0;
   // State for multi-select delete functionality
   const [selectedMatches, setSelectedMatches] = useState<string[]>([]);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -153,7 +161,7 @@ const MatchList: React.FC = () => {
   // When user clicks Add, show toast if limited (viewer/guest/player) and already has a match
   const handleAddClick = () => {
     const isLimited = isViewer || isGuest || isPlayer;
-    if (isLimited && matches.length >= 1) {
+    if (isLimited && currentUserMatchCount >= 1) {
       toast.showError('You have reached the match creation limit (1). Please contact admin to add more.');
       return;
     }

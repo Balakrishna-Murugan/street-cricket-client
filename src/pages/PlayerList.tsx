@@ -551,7 +551,7 @@ const PlayerList: React.FC = () => {
                     </>
                   )}
                 </Button>
-                {currentUser?.userRole === 'superadmin' && player.userRole === 'player' && (
+                {currentUser?.userRole === 'superadmin' && player.isAccountOnly === true && player.userRole === 'player' && (
                   <Button
                     onClick={() => handlePromoteToAdmin(player._id!)}
                     color="success"
@@ -569,7 +569,7 @@ const PlayerList: React.FC = () => {
                     )}
                   </Button>
                 )}
-                {currentUser?.userRole === 'superadmin' && player.userRole === 'admin' && (
+                {currentUser?.userRole === 'superadmin' && player.isAccountOnly === true && player.userRole === 'admin' && (
                   <Button
                     onClick={() => handleDemoteFromAdmin(player._id!)}
                     color="warning"
@@ -650,7 +650,7 @@ const PlayerList: React.FC = () => {
                     >
                       <DeleteIcon />
                     </IconButton>
-                    {currentUser?.userRole === 'superadmin' && player.userRole === 'player' && (
+                    {currentUser?.userRole === 'superadmin' && player.isAccountOnly === true && player.userRole === 'player' && (
                       <IconButton
                         onClick={() => handlePromoteToAdmin(player._id!)}
                         color="success"
@@ -660,7 +660,7 @@ const PlayerList: React.FC = () => {
                         <PersonAddIcon />
                       </IconButton>
                     )}
-                    {currentUser?.userRole === 'superadmin' && player.userRole === 'admin' && (
+                    {currentUser?.userRole === 'superadmin' && player.isAccountOnly === true && player.userRole === 'admin' && (
                       <IconButton
                         onClick={() => handleDemoteFromAdmin(player._id!)}
                         color="warning"
