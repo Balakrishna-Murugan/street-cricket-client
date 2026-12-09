@@ -57,8 +57,6 @@ const MatchOverview: React.FC = () => {
   const currentUserEmail = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!).email : '';
   const isAdmin = userRole === 'admin';
   const isSuperAdmin = userRole === 'superadmin';
-  const isPlayer = userRole === 'player';
-  const isViewer = userRole === 'viewer';
 
   useEffect(() => {
     const fetchData = async () => {
@@ -166,7 +164,11 @@ const MatchOverview: React.FC = () => {
   }
 
   // Calculate if user can manage this match (inside render where match data is available)
-  const canManageMatch = isAdmin || isSuperAdmin || ((isPlayer || isViewer) && match?.createdBy === currentUserId);
+  const matchCreator = match.createdBy as any;
+  const matchCreatorId = matchCreator && typeof matchCreator === 'object' ? matchCreator._id : matchCreator;
+  const canManageMatch = isAdmin || isSuperAdmin || Boolean(
+    currentUserId && matchCreatorId && String(matchCreatorId) === String(currentUserId)
+  );
 
   const isEmailValid = !!emailToSend && /^\S+@\S+\.\S+$/.test(emailToSend);
 
@@ -370,29 +372,30 @@ const MatchOverview: React.FC = () => {
               >
                 View Summary
               </Button>
-              <Button
-                variant="outlined"
-                size="large"
-                startIcon={<SummarizeIcon />}
-                onClick={() => {
-                  // Prefill email when opening dialog
-                  setEmailToSend(currentUserEmail || '');
-                  setEmailDialogOpen(true);
-                }}
-                sx={{ 
-                  minWidth: isMobile ? '100%' : '180px',
-                  py: 2,
-                  fontSize: '1rem',
-                  color: 'white',
-                  borderColor: 'rgba(255,255,255,0.5)',
-                  '&:hover': {
-                    borderColor: 'white',
-                    backgroundColor: 'rgba(255,255,255,0.1)',
-                  }
-                }}
-              >
-                Email Summary
-              </Button>
+              {canManageMatch && (
+                <Button
+                  variant="outlined"
+                  size="large"
+                  startIcon={<SummarizeIcon />}
+                  onClick={() => {
+                    setEmailToSend(currentUserEmail || '');
+                    setEmailDialogOpen(true);
+                  }}
+                  sx={{
+                    minWidth: isMobile ? '100%' : '180px',
+                    py: 2,
+                    fontSize: '1rem',
+                    color: 'white',
+                    borderColor: 'rgba(255,255,255,0.5)',
+                    '&:hover': {
+                      borderColor: 'white',
+                      backgroundColor: 'rgba(255,255,255,0.1)',
+                    }
+                  }}
+                >
+                  Email Summary
+                </Button>
+              )}
             </Stack>
           </Stack>
           

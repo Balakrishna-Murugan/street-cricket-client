@@ -22,12 +22,14 @@ const MatchAccessGuard: React.FC<{ children: React.ReactNode }> = ({ children })
 
         const userData = localStorage.getItem('user');
         const currentUserId = userData ? JSON.parse(userData)._id : null;
-        const userRole = localStorage.getItem('userRole') || 'viewer';
+        const userRole = (localStorage.getItem('userRole') || 'viewer').toLowerCase();
+        const createdBy = (match as any)?.createdBy;
+        const matchCreatorId = createdBy && typeof createdBy === 'object' ? createdBy._id : createdBy;
 
         if (userRole === 'admin' || userRole === 'superadmin') {
           setAllowed(true);
-        } else if (match && match.createdBy && currentUserId && String(match.createdBy) === String(currentUserId)) {
-          // allow match creator (player/viewer) to access live scoring
+        } else if (matchCreatorId && currentUserId && String(matchCreatorId) === String(currentUserId)) {
+          // Only the match creator may access live scoring as a non-admin.
           setAllowed(true);
         } else {
           setAllowed(false);

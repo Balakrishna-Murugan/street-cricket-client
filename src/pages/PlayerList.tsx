@@ -53,7 +53,7 @@ const PlayerList: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   
   const [players, setPlayers] = useState<Player[]>([]);
-  const PLAYER_LIMIT = 6; // Matches server-side non-admin player limit
+  const PLAYER_LIMIT = 15; // A user can build one full team roster
   const [teams, setTeams] = useState<Team[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -243,7 +243,7 @@ const PlayerList: React.FC = () => {
     setError(null);
     try {
   // Promoting player (debug log removed)
-    await playerService.promoteToAdmin(playerId, currentUser._id);
+    await playerService.promoteToAdmin(playerId);
     fetchPlayers(); // Refresh the list to show updated roles
     toast.showSuccess('Player promoted to admin successfully');
     } catch (error: any) {
@@ -271,7 +271,7 @@ const PlayerList: React.FC = () => {
     setError(null);
     try {
   // Demoting player (debug log removed)
-    await playerService.demoteFromAdmin(playerId, currentUser._id);
+    await playerService.demoteFromAdmin(playerId);
     fetchPlayers(); // Refresh the list to show updated roles
     toast.showSuccess('Admin demoted to player successfully');
     } catch (error: any) {

@@ -25,7 +25,7 @@ import {
   Tooltip,
 } from '@mui/material';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { matchService } from '../services/api.service';
+import { authService, matchService, setAccessToken } from '../services/api.service';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import MenuIcon from '@mui/icons-material/Menu';
 import HomeIcon from '@mui/icons-material/Home';
@@ -169,7 +169,10 @@ const Header: React.FC = () => {
   };
 
   const handleLogout = () => {
+    authService.logout().catch(() => undefined);
+    setAccessToken(null);
     localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('user');
     localStorage.removeItem('userRole');
     localStorage.removeItem('username');
     navigate('/login');

@@ -41,6 +41,8 @@ import AddIcon from '@mui/icons-material/Add';
 import { Team, Player } from '../types';
 import { teamService, playerService } from '../services/api.service';
 
+const MAX_TEAM_ROSTER_SIZE = 15;
+
 interface TeamFormData {
   name: string;
   captain?: string;
@@ -275,6 +277,11 @@ const TeamList: React.FC = () => {
       return;
     }
 
+    if (newTeam.members.length > MAX_TEAM_ROSTER_SIZE) {
+      toast.showError(`A team can have at most ${MAX_TEAM_ROSTER_SIZE} players. Remove ${newTeam.members.length - MAX_TEAM_ROSTER_SIZE} player(s) before saving.`);
+      return;
+    }
+
     // Enforce guest/viewer creation limit: max TEAM_LIMIT teams
     // Only block when creating a new team (not when editing an existing team)
     if (!editingTeam && (currentUser?.userRole === 'guest' || currentUser?.userRole === 'viewer' || currentUser?.userRole === 'player') && teams.length >= TEAM_LIMIT) {
@@ -304,20 +311,10 @@ const TeamList: React.FC = () => {
       
   // Sending team data (debug log removed)
       
-      let savedTeam: Team;
   if (editingTeam?._id) {
         // Update existing team
-        const updateResponse = await teamService.update(editingTeam._id, teamData);
-        savedTeam = updateResponse.data;
+        await teamService.update(editingTeam._id, teamData);
         
-        // Update players' teams array
-        if (savedTeam._id) {
-          const memberIds = (teamData.members || []).map(member => 
-            typeof member === 'string' ? member : member._id
-          ).filter(Boolean);
-          await updatePlayerTeams(savedTeam._id, memberIds);
-        }
-
         if (continueAdding) {
           setEditingTeam(null);
           setNewTeam(defaultTeam);
@@ -327,8 +324,7 @@ const TeamList: React.FC = () => {
         }
       } else {
         // Create new team (no members initially)
-        const createResponse = await teamService.create({ name: newTeam.name.trim() });
-        savedTeam = createResponse.data;
+        await teamService.create(teamData);
 
         if (continueAdding) {
           // Clear form for next create but keep dialog open
@@ -356,70 +352,6 @@ const TeamList: React.FC = () => {
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Helper function to update players' teams array
-  const updatePlayerTeams = async (teamId: string, memberIds: string[]) => {
-    try {
-      // Get all players to see their current team assignments
-      const allPlayers = await playerService.getAll();
-      
-      // Find players who are currently in this team
-      const currentTeamMembers = allPlayers.data.filter(player => 
-        player.teams && player.teams.some(team => 
-          (typeof team === 'string' ? team : team._id) === teamId
-        )
-      );
-      
-      // Find players who should be in this team (selected members)
-      const selectedPlayers = allPlayers.data.filter(player => 
-        memberIds.includes(player._id || '')
-      );
-      
-      // Players to add to this team
-      const playersToAdd = selectedPlayers.filter(player => 
-        !currentTeamMembers.some(current => current._id === player._id)
-      );
-      
-      // Players to remove from this team
-      const playersToRemove = currentTeamMembers.filter(player => 
-        !memberIds.includes(player._id || '')
-      );
-      
-      // Prepare updates
-      const playerUpdates: { playerId: string; teams: string[] }[] = [];
-      
-      // Add team to players who were added
-      playersToAdd.forEach(player => {
-        const currentTeams = player.teams ? player.teams.map(team => 
-          typeof team === 'string' ? team : team._id
-        ).filter(Boolean) : [];
-        playerUpdates.push({
-          playerId: player._id!,
-          teams: [...currentTeams, teamId]
-        });
-      });
-      
-      // Remove team from players who were removed
-      playersToRemove.forEach(player => {
-        const currentTeams = player.teams ? player.teams.map(team => 
-          typeof team === 'string' ? team : team._id
-        ).filter(Boolean) : [];
-        playerUpdates.push({
-          playerId: player._id!,
-          teams: currentTeams.filter(teamIdFromArray => teamIdFromArray !== teamId)
-        });
-      });
-      
-      // Update players if there are changes
-      if (playerUpdates.length > 0) {
-        // Updating player teams (debug logs removed)
-        await playerService.updatePlayerTeams(playerUpdates);
-      }
-    } catch (error) {
-      console.error('Error updating player teams:', error);
-      throw new Error('Failed to update player team assignments');
     }
   };
 
@@ -678,13 +610,18 @@ const TeamList: React.FC = () => {
               }}
             />
             
-            {/* Only show team members and captain fields when editing */}
-            {editingTeam && (
+            {/* Roster selection is available while creating and editing teams. */}
+            {(
               <>
                 <FormControl component="fieldset" sx={{ width: '100%' }}>
                   <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600 }}>
-                    Team Members (Optional)
+                    Team Members (Optional, maximum {MAX_TEAM_ROSTER_SIZE}) — {newTeam.members.length}/{MAX_TEAM_ROSTER_SIZE} selected
                   </FormLabel>
+                  {newTeam.members.length > MAX_TEAM_ROSTER_SIZE && (
+                    <Typography variant="caption" color="error" sx={{ mb: 1 }}>
+                      Remove {newTeam.members.length - MAX_TEAM_ROSTER_SIZE} player(s) to meet the roster limit.
+                    </Typography>
+                  )}
                   <FormGroup sx={{
                     maxHeight: isMobile ? 250 : 300, // Increased height for mobile
                     overflow: 'auto',
@@ -712,19 +649,24 @@ const TeamList: React.FC = () => {
                         control={
                           <Checkbox
                             checked={newTeam.members.includes(player._id || '')}
+                            disabled={!newTeam.members.includes(player._id || '') && (
+                              newTeam.members.length >= MAX_TEAM_ROSTER_SIZE || Boolean(player.teams?.some(team =>
+                                (typeof team === 'string' ? team : team._id) !== editingTeam?._id
+                              ))
+                            )}
                             onChange={(event) => {
                               const playerId = player._id || '';
-                              if (event.target.checked) {
-                                setNewTeam({
-                                  ...newTeam,
-                                  members: [...newTeam.members, playerId]
-                                });
-                              } else {
-                                setNewTeam({
-                                  ...newTeam,
-                                  members: newTeam.members.filter(id => id !== playerId)
-                                });
-                              }
+                              setNewTeam(current => {
+                                if (event.target.checked) {
+                                  if (current.members.includes(playerId)) return current;
+                                  if (current.members.length >= MAX_TEAM_ROSTER_SIZE) {
+                                    toast.showError(`A team can have at most ${MAX_TEAM_ROSTER_SIZE} players.`);
+                                    return current;
+                                  }
+                                  return { ...current, members: [...current.members, playerId] };
+                                }
+                                return { ...current, members: current.members.filter(id => id !== playerId) };
+                              });
                             }}
                             size={isMobile ? "small" : "medium"}
                           />
@@ -821,7 +763,7 @@ const TeamList: React.FC = () => {
             <Button
               onClick={() => handleSubmit(true)}
               variant="outlined"
-              disabled={loading || !teamFormIsValid}
+              disabled={loading || !teamFormIsValid || newTeam.members.length > MAX_TEAM_ROSTER_SIZE}
               size={isMobile ? "small" : "medium"}
               sx={{
                 mr: { xs: 0, sm: 1 },
@@ -846,7 +788,7 @@ const TeamList: React.FC = () => {
           <Button 
             onClick={() => handleSubmit(false)} 
             variant="contained" 
-            disabled={loading || !teamFormIsValid}
+            disabled={loading || !teamFormIsValid || newTeam.members.length > MAX_TEAM_ROSTER_SIZE}
             size={isMobile ? "small" : "medium"}
             sx={{
               py: 1.5,

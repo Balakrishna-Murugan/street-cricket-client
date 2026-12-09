@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
 	Box, Button, Card, CardActionArea, CardContent, Chip, CircularProgress,
-	Stack, Typography
+	Stack, Typography, ToggleButton, ToggleButtonGroup
 } from '@mui/material';
 import SportsCricketIcon from '@mui/icons-material/SportsCricket';
 import GroupsIcon from '@mui/icons-material/Groups';
@@ -10,6 +10,7 @@ import ScoreboardIcon from '@mui/icons-material/Scoreboard';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useNavigate } from 'react-router-dom';
 import { teamService, playerService, matchService } from '../services/api.service';
+import { Match } from '../types';
 
 type RecentMatch = {
 	_id?: string;
@@ -24,6 +25,9 @@ const HomePage: React.FC = () => {
 	const [loading, setLoading] = useState(true);
 	const [counts, setCounts] = useState({ teams: 0, players: 0, matches: 0 });
 	const [recentMatches, setRecentMatches] = useState<RecentMatch[]>([]);
+	const [allMatches, setAllMatches] = useState<Match[]>([]);
+	const [chartMetric, setChartMetric] = useState<'runs' | 'wickets'>('runs');
+	const [chartFilter, setChartFilter] = useState<'all' | 'in-progress' | 'completed'>('all');
 
 	useEffect(() => {
 		let active = true;
@@ -37,6 +41,7 @@ const HomePage: React.FC = () => {
 					(a: RecentMatch, b: RecentMatch) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime()
 				);
 				setCounts({ teams: teams.data.length || 0, players: players.data.length || 0, matches: matches.data.length || 0 });
+				setAllMatches(sortedMatches);
 				setRecentMatches(sortedMatches.slice(0, 4));
 			} catch (err) {
 				console.error('HomePage: failed to fetch dashboard data', err);
@@ -55,6 +60,14 @@ const HomePage: React.FC = () => {
 	];
 
 	const teamName = (team?: { name?: string } | string) => typeof team === 'object' ? team?.name || 'Team' : team || 'Team';
+	const chartMatches = allMatches
+		.filter(match => chartFilter === 'all' || match.status === chartFilter)
+		.filter(match => (match.innings || []).length > 0)
+		.slice(0, 5)
+		.reverse();
+	const chartValues = chartMatches.flatMap(match => (match.innings || []).slice(0, 2).map(inning => chartMetric === 'runs' ? inning.totalRuns || 0 : inning.wickets || 0));
+	const chartMax = Math.max(1, ...chartValues);
+	const chartLabels = chartFilter === 'all' ? 'All matches' : chartFilter === 'completed' ? 'Completed matches' : 'Live matches';
 
 	return (
 		<Stack spacing={{ xs: 2.5, md: 3 }} sx={{ maxWidth: 1180, mx: 'auto', p: { xs: 1, sm: 2 }, borderRadius: { xs: 3, sm: 4 }, background: 'radial-gradient(circle at 8% 4%, rgba(44, 138, 97, 0.08), transparent 32%), linear-gradient(135deg, #edf5ef 0%, #f4f7f4 52%, #eaf2ec 100%)' }}>
@@ -101,6 +114,64 @@ const HomePage: React.FC = () => {
 					</Card>
 				))}
 			</Box>
+
+			<Card sx={{ borderRadius: 3, overflow: 'hidden' }}>
+				<CardContent sx={{ p: { xs: 2, sm: 2.75 }, '&:last-child': { pb: { xs: 2, sm: 2.75 } } }}>
+					<Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1.5} sx={{ mb: 1.5 }}>
+						<Box>
+							<Typography variant="h6" sx={{ fontWeight: 800 }}>Match statistics</Typography>
+							<Typography variant="body2" color="text.secondary">Compare innings at a glance · {chartLabels.toLowerCase()}</Typography>
+						</Box>
+						<Stack direction="row" spacing={1} sx={{ overflowX: 'auto', pb: .25 }}>
+							<ToggleButtonGroup size="small" exclusive value={chartFilter} aria-label="Filter statistics by match status" onChange={(_, value) => value && setChartFilter(value)} sx={{ flexShrink: 0, '& .MuiToggleButton-root': { textTransform: 'none', px: 1.25 } }}>
+								<ToggleButton value="all">All</ToggleButton>
+								<ToggleButton value="in-progress">Live</ToggleButton>
+								<ToggleButton value="completed">Completed</ToggleButton>
+							</ToggleButtonGroup>
+							<ToggleButtonGroup size="small" exclusive value={chartMetric} aria-label="Choose chart metric" onChange={(_, value) => value && setChartMetric(value)} sx={{ flexShrink: 0, '& .MuiToggleButton-root': { textTransform: 'none', px: 1.25 } }}>
+								<ToggleButton value="runs">Runs</ToggleButton>
+								<ToggleButton value="wickets">Wickets</ToggleButton>
+							</ToggleButtonGroup>
+						</Stack>
+					</Stack>
+					{loading ? <Box sx={{ minHeight: 190, display: 'grid', placeItems: 'center' }}><CircularProgress size={26} /></Box> : chartMatches.length === 0 ? (
+						<Box sx={{ minHeight: 190, display: 'grid', placeItems: 'center', textAlign: 'center', px: 2, bgcolor: '#f6f8f6', borderRadius: 2.5 }}>
+							<Box><ScoreboardIcon sx={{ color: 'primary.main', fontSize: 30, mb: .5 }} /><Typography sx={{ fontWeight: 700 }}>No innings to chart yet</Typography><Typography variant="body2" color="text.secondary">Scores will appear here when a match starts.</Typography></Box>
+						</Box>
+					) : (
+						<Box sx={{ width: '100%', overflowX: 'auto' }}>
+							<svg viewBox="0 0 640 230" role="img" aria-label={`${chartMetric === 'runs' ? 'Runs' : 'Wickets'} per innings for ${chartLabels.toLowerCase()}`} style={{ display: 'block', width: '100%', minWidth: 320, height: 'auto' }}>
+								<title>{chartMetric === 'runs' ? 'Runs' : 'Wickets'} by innings</title>
+								{[0, 1, 2, 3].map(index => {
+									const y = 174 - index * 48;
+									return <g key={index}><line x1="42" x2="625" y1={y} y2={y} stroke="#e5ebe6" strokeWidth="1" /><text x="34" y={y + 4} textAnchor="end" fill="#738078" fontSize="10">{Math.round(chartMax * index / 3)}</text></g>;
+								})}
+								{chartMatches.map((match, matchIndex) => {
+									const first = match.innings?.[0];
+									const second = match.innings?.[1];
+									const firstValue = first ? (chartMetric === 'runs' ? first.totalRuns || 0 : first.wickets || 0) : 0;
+									const secondValue = second ? (chartMetric === 'runs' ? second.totalRuns || 0 : second.wickets || 0) : 0;
+									const x = 58 + matchIndex * 112;
+									const firstHeight = first ? Math.max(firstValue ? 3 : 0, firstValue / chartMax * 144) : 0;
+									const secondHeight = second ? Math.max(secondValue ? 3 : 0, secondValue / chartMax * 144) : 0;
+									const label = `${teamName(match.team1)} vs ${teamName(match.team2)}`;
+									return <g key={match._id || matchIndex}>
+										<rect x={x} y={174 - firstHeight} width="28" height={firstHeight} rx="5" fill="#176b4d"><title>{label} · innings 1: {firstValue} {chartMetric}</title></rect>
+										{first && <text x={x + 14} y={Math.max(20, 169 - firstHeight)} textAnchor="middle" fill="#355246" fontSize="10" fontWeight="700">{firstValue}</text>}
+										<rect x={x + 34} y={174 - secondHeight} width="28" height={secondHeight} rx="5" fill="#d5a54a"><title>{label} · innings 2: {secondValue} {chartMetric}</title></rect>
+										{second && <text x={x + 48} y={Math.max(20, 169 - secondHeight)} textAnchor="middle" fill="#73531b" fontSize="10" fontWeight="700">{secondValue}</text>}
+										<text x={x + 31} y="195" textAnchor="middle" fill="#65736b" fontSize="10">{`Match ${matchIndex + 1}`}</text>
+									</g>;
+								})}
+							</svg>
+							<Stack direction="row" justifyContent="center" spacing={2.5} sx={{ mt: -.5 }}>
+								<Typography variant="caption" sx={{ color: '#176b4d', fontWeight: 700 }}>● Innings 1</Typography>
+								<Typography variant="caption" sx={{ color: '#a57824', fontWeight: 700 }}>● Innings 2</Typography>
+							</Stack>
+						</Box>
+					)}
+				</CardContent>
+			</Card>
 
 			<Card sx={{ borderRadius: 3 }}>
 				<CardContent sx={{ p: { xs: 2, sm: 2.75 }, '&:last-child': { pb: { xs: 2, sm: 2.75 } } }}>

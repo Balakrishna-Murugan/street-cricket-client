@@ -23,7 +23,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
-import { authService, LoginRequest, RegisterRequest, GuestLoginRequest } from '../services/api.service';
+import { authService, LoginRequest, RegisterRequest, GuestLoginRequest, setAccessToken } from '../services/api.service';
 import internalLogo from '../assets/internal_logo_bala_saro.svg';
 import { useToast } from '../components/ToastProvider';
 
@@ -106,6 +106,7 @@ const Login: React.FC = () => {
   // Attempting login (debug log removed)
       const loginData: LoginRequest = { username, password };
       const response = await authService.login(loginData);
+      setAccessToken(response.data.accessToken);
   // Login response received (debug log removed)
       
       // Store user data in localStorage
@@ -139,6 +140,7 @@ const Login: React.FC = () => {
   // Attempting guest login (debug log removed)
       const guestData: GuestLoginRequest = { name: guestName.trim() };
       const response = await authService.guestLogin(guestData);
+      setAccessToken(response.data.accessToken);
   // Guest login response received (debug log removed)
       
       // Store user data in localStorage
@@ -209,6 +211,7 @@ const Login: React.FC = () => {
         userRole: 'player'
       };
       const response = await authService.register(registerRequest);
+      setAccessToken(response.data.accessToken);
 
       localStorage.setItem('isAuthenticated', 'true');
       localStorage.setItem('user', JSON.stringify(response.data.user));

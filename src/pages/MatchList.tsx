@@ -115,15 +115,14 @@ const MatchList: React.FC = () => {
   const isViewer = userRole === 'viewer';
   const isGuest = userRole === 'guest';
   const isPlayer = userRole === 'player';
-  const currentUserMatchCount = currentUserId
-    ? matches.filter((match) => {
-        const createdBy: unknown = match.createdBy;
-        const ownerId = typeof createdBy === 'object' && createdBy !== null && '_id' in createdBy
-          ? (createdBy as { _id: unknown })._id
-          : createdBy;
-        return String(ownerId) === String(currentUserId);
-      }).length
-    : 0;
+
+  const isMatchOwner = (match: Match) => {
+    const createdBy = match.createdBy as any;
+    const ownerId = createdBy && typeof createdBy === 'object' ? createdBy._id : createdBy;
+    return Boolean(currentUserId && ownerId && String(ownerId) === String(currentUserId));
+  };
+  const canManageMatch = (match: Match) => isAdmin || isSuperAdmin || isMatchOwner(match);
+  
   // State for multi-select delete functionality
   const [selectedMatches, setSelectedMatches] = useState<string[]>([]);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -132,14 +131,14 @@ const MatchList: React.FC = () => {
   const fetchMatches = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await matchService.getAll(currentUserId || undefined);
+      const response = await matchService.getAll();
       setMatches(response.data);
     } catch (error: any) {
       console.error('MatchList: Error fetching matches:', error);
     } finally {
       setLoading(false);
     }
-  }, [currentUserId]);
+  }, []);
 
   const fetchTeams = async () => {
     try {
@@ -158,15 +157,7 @@ const MatchList: React.FC = () => {
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
 
-  // When user clicks Add, show toast if limited (viewer/guest/player) and already has a match
-  const handleAddClick = () => {
-    const isLimited = isViewer || isGuest || isPlayer;
-    if (isLimited && currentUserMatchCount >= 1) {
-      toast.showError('You have reached the match creation limit (1). Please contact admin to add more.');
-      return;
-    }
-    handleOpen();
-  };
+  const handleAddClick = () => handleOpen();
   
   const handleEditOpen = (match: Match) => {
     setEditMatch(match);
@@ -478,7 +469,7 @@ const MatchList: React.FC = () => {
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  {isViewer ? 'Create Demo Match' : 'Add Match'}
+                  Add Match
                 </Button>
               )}
               {isSuperAdmin && (
@@ -527,7 +518,7 @@ const MatchList: React.FC = () => {
       {(isAdmin || isSuperAdmin || isPlayer || isViewer || isGuest) && isMobile && (
         <Fab 
           variant="extended"
-          aria-label={isViewer ? 'Create demo match' : 'Add match'}
+          aria-label="Add match"
           onClick={handleAddClick}
           disabled={loading}
           sx={{
@@ -546,7 +537,7 @@ const MatchList: React.FC = () => {
           }}
         >
           <AddIcon sx={{ mr: 1 }} />
-          {isViewer ? 'Create demo match' : 'Add match'}
+          Add match
         </Fab>
       )}
 
@@ -653,7 +644,7 @@ const MatchList: React.FC = () => {
                       >
                         View Details
                       </Button>
-                      {isAdmin && match.status === 'upcoming' && (
+                      {canManageMatch(match) && match.status === 'upcoming' && (
                         <Button 
                           color="info" 
                           size="medium"
@@ -753,7 +744,7 @@ const MatchList: React.FC = () => {
                       >
                         View Details
                       </Button>
-                      {isAdmin && match.status === 'upcoming' && (
+                      {canManageMatch(match) && match.status === 'upcoming' && (
                         <Button 
                           color="info" 
                           size="small"
@@ -866,8 +857,7 @@ const MatchList: React.FC = () => {
                 setNewMatch({ ...newMatch, overs: Number(cleaned) as any });
               }
             }}
-            inputProps={{ min: 1, max: (isViewer || isGuest) ? 2 : 100 }}
-            helperText={(isViewer || isGuest) ? 'Viewer/Guest matches are limited to a maximum of 2 overs' : ''}
+            inputProps={{ min: 1, max: 100 }}
           />
           <TextField
             margin="dense"

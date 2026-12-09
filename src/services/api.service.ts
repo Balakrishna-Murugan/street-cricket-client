@@ -1,65 +1,42 @@
 import axios from 'axios';
 import { Team, Player, Match, Over, BallOutcome, BallData, BowlerRotationResult } from '../types';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
 
 const api = axios.create({
   baseURL: API_URL,
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true,
 });
 
-// Attach user-id header automatically from localStorage when available
-api.interceptors.request.use((config) => {
-  try {
-    const userData = localStorage.getItem('user');
-    if (userData) {
-      const parsed = JSON.parse(userData);
-      if (parsed && parsed._id) {
-        // config.headers is typed; cast to a loose map to set a custom header
-        const headers = config.headers as Record<string, any>;
-        headers['user-id'] = parsed._id;
-      }
-    }
-  } catch (e) {
-    // ignore
-  }
+let accessToken: string | null = null;
+let refreshInFlight: Promise<string | null> | null = null;
+export const setAccessToken = (token: string | null) => { accessToken = token; };
+api.interceptors.request.use(config => {
+  if (accessToken) config.headers.set('Authorization', `Bearer ${accessToken}`);
   return config;
-}, (error) => Promise.reject(error));
-
-// Attach user-id header automatically from localStorage if available
-api.interceptors.request.use((config) => {
-  try {
-    const userData = localStorage.getItem('user');
-    if (userData) {
-      const user = JSON.parse(userData);
-      if (user && user._id) {
-        // Axios v1 uses AxiosHeaders; set header via set if available
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
-        if (config.headers && typeof (config.headers as any).set === 'function') {
-          // @ts-ignore
-          (config.headers as any).set('user-id', user._id);
-          (config.headers as any).set('authorization', `Bearer ${user._id}`);
-        } else if (config.headers) {
-          // fallback for plain object
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore
-          config.headers['user-id'] = user._id;
-          config.headers['Authorization'] = `Bearer ${user._id}`;
-        } else {
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore
-          config.headers = { 'user-id': user._id, 'Authorization': `Bearer ${user._id}` };
-        }
-      }
-    }
-  } catch (e) {
-    // ignore
-  }
-  return config;
-}, (error) => Promise.reject(error));
+});
+api.interceptors.response.use(response => response, async error => {
+  const request = error.config as (typeof error.config & { _authRetried?: boolean });
+  const endpoint = String(request?.url || '');
+  if (error.response?.status !== 401 || !request || request._authRetried || /\/auth\/(login|register|guest-login|refresh|logout)/.test(endpoint)) throw error;
+  request._authRetried = true;
+  refreshInFlight ||= api.post('/auth/refresh').then(response => {
+    accessToken = response.data.accessToken;
+    return accessToken;
+  }).catch(() => {
+    accessToken = null;
+    ['isAuthenticated', 'user', 'userRole', 'username'].forEach(key => localStorage.removeItem(key));
+    if (window.location.pathname !== '/login') window.location.assign('/login');
+    return null;
+  }).finally(() => { refreshInFlight = null; });
+  const token = await refreshInFlight;
+  if (!token) throw error;
+  request.headers.set('Authorization', `Bearer ${token}`);
+  return api(request);
+});
 
 // Authentication interfaces
 export interface LoginRequest {
@@ -94,6 +71,7 @@ export interface AuthResponse {
       expiresAt: string;
     };
   };
+  accessToken: string;
 }
 
 export interface CheckEmailResponse {
@@ -111,33 +89,27 @@ export const authService = {
   login: (data: LoginRequest) => api.post<AuthResponse>('/auth/login', data),
   register: (data: RegisterRequest) => api.post<AuthResponse>('/auth/register', data),
   guestLogin: (data: GuestLoginRequest) => api.post<AuthResponse>('/auth/guest-login', data),
+  refresh: () => api.post<AuthResponse>('/auth/refresh'),
+  logout: () => api.post('/auth/logout'),
   checkEmail: (email: string) => api.post<CheckEmailResponse>('/auth/check-email', { email }),
 };
 
 export const playerService = {
   getAll: (userId?: string) => {
-    const params = userId ? { userId } : {};
-    const headers = userId ? { 'user-id': userId } : {};
-    return api.get<Player[]>('/players', { params, headers });
+    return api.get<Player[]>('/players');
   },
   getById: (id: string) => api.get<Player>(`/players/${id}`),
   create: (data: Omit<Player, '_id'>) => api.post<Player>('/players', data),
   update: (id: string, data: Player) => api.put<Player>(`/players/${id}`, data),
   delete: (id: string) => api.delete(`/players/${id}`),
   getConflicts: (id: string) => api.get<{ conflicts: { _id: string; label: string }[] }>(`/players/${id}/conflicts`),
-  promoteToAdmin: (playerId: string, userId: string) => 
-    api.put(`/players/${playerId}/promote`, {}, { headers: { Authorization: `Bearer ${userId}` } }),
-  demoteFromAdmin: (playerId: string, userId: string) => 
-    api.put(`/players/${playerId}/demote`, {}, { headers: { Authorization: `Bearer ${userId}` } }),
-  updatePlayerTeams: (playerUpdates: { playerId: string; teams: string[] }[]) => 
-    api.put('/players/update-teams', { playerUpdates }),
+  promoteToAdmin: (playerId: string) => api.put(`/players/${playerId}/promote`, {}),
+  demoteFromAdmin: (playerId: string) => api.put(`/players/${playerId}/demote`, {}),
 };
 
 export const teamService = {
   getAll: (userId?: string) => {
-    const params = userId ? { userId } : {};
-    const headers = userId ? { 'user-id': userId } : {};
-    return api.get<Team[]>('/teams', { params, headers });
+    return api.get<Team[]>('/teams');
   },
   getById: (id: string) => api.get<Team>(`/teams/${id}`),
   create: (data: Partial<Team>) => api.post<Team>('/teams', data),
@@ -155,10 +127,7 @@ export const overService = {
 };
 
 export const matchService = {
-  getAll: (userId?: string) => {
-    const params = userId ? { userId } : {};
-    return api.get<Match[]>('/matches', { params });
-  },
+  getAll: () => api.get<Match[]>('/matches'),
   getById: (id: string) => api.get<Match>(`/matches/${id}`),
   create: (data: Omit<Match, '_id'>) => api.post<Match>('/matches', data),
   update: (id: string, data: Partial<Match>) => api.put<Match>(`/matches/${id}`, data),
